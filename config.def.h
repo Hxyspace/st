@@ -121,6 +121,7 @@ static const char *colorname[] = {
        /* special colors */
        [256] = "#282a36", /* background */
        [257] = "#f8f8f2", /* foreground */
+       [258] = "#f8f8f2", /* cursor */
 };
 
 /*
@@ -129,8 +130,8 @@ static const char *colorname[] = {
  */
 unsigned int defaultfg = 257;
 unsigned int defaultbg = 256;
-unsigned int defaultcs = 257;
-static unsigned int defaultrcs = 257;
+unsigned int defaultcs = 258;
+static unsigned int defaultrcs = 258;
 unsigned int defaultitalic = 7;
 unsigned int defaultunderline = 7;
 
