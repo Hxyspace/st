@@ -1,0 +1,70 @@
+Maintaining the custom st branches
+==================================
+
+origin points to the GitHub repository. upstream points to the official
+repository at https://git.suckless.org/st. Configure it once in a fresh clone.
+
+    git remote add upstream https://git.suckless.org/st
+
+upstream-snapshots stores one commit per adopted release. Each snapshot has
+the exact tree of the official tag and records its URL, tag and full commit
+ID in the commit message. Each custom/<version> branch starts from its
+snapshot. The current stable build is custom/0.9.3. custom/0.8.4 reproduces
+the original patched 0.8.4 tree.
+
+Patch sources
+-------------
+
+Each patch commit keeps the original download in patchs/, cites its source
+and includes the adaptations needed for that release. Keep the original
+downloads byte-for-byte intact. Apply alpha and scrollback before ligatures.
+Apply scrollback-mouse before scrollback-mouse-altscreen.
+
+Shared personal defaults are in config.def.h as of custom/0.9.3. make copies
+that template to config.h when config.h is absent. To pick up template changes
+in an existing worktree, move your local config.h aside before building.
+
+Adopting a new official release
+-------------------------------
+
+Choose the next stable tag from https://st.suckless.org/ and set the two
+version variables below. Run the commands in a clean worktree. The old
+snapshot is the merge base of the old custom branch and upstream-snapshots.
+
+    old_version=0.9.3
+    new_version=VERSION
+    git fetch origin upstream-snapshots
+    git fetch --no-tags upstream tag "$new_version"
+    old_snapshot=$(git merge-base "custom/$old_version" origin/upstream-snapshots)
+    upstream_commit=$(git rev-parse "refs/tags/$new_version^{commit}")
+    new_snapshot=$(git commit-tree "$upstream_commit^{tree}" \
+        -p origin/upstream-snapshots -m "Import upstream st $new_version" \
+        -m "Upstream-Repo: https://git.suckless.org/st
+    Upstream-Tag: $new_version
+    Upstream-Commit: $upstream_commit")
+    git diff --exit-code "$upstream_commit" "$new_snapshot" --
+    git switch -c "custom/$new_version" "custom/$old_version"
+    git rebase --onto "$new_snapshot" "$old_snapshot"
+
+Resolve conflicts in the corresponding patch or configuration commit and
+continue with git rebase --continue. Use Git range-diff to review the port.
+
+    git range-diff "$old_snapshot..custom/$old_version" "$new_snapshot..HEAD"
+    make clean
+    make
+
+Open an X11 window and check text rendering, resize, opacity and scrollback.
+In the main screen, one wheel event should scroll five rows. In the alternate
+screen, the wheel should retain the application's input behavior. Check the
+archive with make dist and rebuild from the unpacked source.
+
+Once verified, push the new snapshot and custom branch together. The published
+version branches serve as rollback points. Set the new custom branch as the
+default in GitHub Settings after publishing it.
+
+    git push --atomic --no-follow-tags origin \
+        "$new_snapshot:refs/heads/upstream-snapshots" \
+        "custom/$new_version:refs/heads/custom/$new_version"
+
+The push publishes the snapshot chain and the custom commits. The official
+commit IDs in snapshot messages identify the releases for future comparison.
