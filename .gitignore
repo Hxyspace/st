@@ -1,0 +1,6 @@
+st
+*.o
+*.orig
+*.rej
+/config.h
+/st-*.tar.gz
